@@ -1,0 +1,19 @@
+# Do NOT upload secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Uploaded files
+uploads/
+
+# Flask instance folder
+instance/
+
+# Vercel build folder (if any)
+.vercel/
+
+# IDE/Editor files
+.vscode/
+.idea/

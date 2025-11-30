@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BookMaster AI - Document Analysis</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+
+  <style>
+    /* small custom animations */
+    .fade-in { animation: fadeIn 0.6s ease-in-out; }
+    .fade-up { animation: fadeUp 0.8s ease-out; }
+    @keyframes fadeIn { 0% { opacity:0; transform: translateY(10px);} 100% { opacity:1; transform: translateY(0);} }
+    @keyframes fadeUp { 0% { opacity:0; transform: translateY(15px);} 100% { opacity:1; transform: translateY(0);} }
+
+    /* glass card */
+    .glass-card {
+      background: rgba(250,250,255,0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(220, 220, 255, 0.45);
+    }
+    /* darker card in dark mode */
+    .dark .glass-card {
+      background: rgba(12,12,16,0.62);
+      border: 1px solid rgba(80,80,110,0.22);
+    }
+
+    /* animated gradient button (keeps text white) */
+    .gradient-btn {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed, #60a5fa);
+      background-size: 200% 200%;
+      animation: gradMove 4s ease infinite;
+      color: white !important;
+      font-weight: 700;
+      transition: transform .18s ease, box-shadow .18s ease;
+      box-shadow: 0 8px 30px rgba(79,70,229,0.12);
+    }
+    .gradient-btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(79,70,229,0.14); }
+    @keyframes gradMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    /* dark variant for button */
+    .dark .gradient-btn {
+      background: linear-gradient(90deg, #1f2937, #4f46e5, #312e81);
+      box-shadow: 0 8px 30px rgba(16,24,40,0.6);
+    }
+
+    /* Page loader overlay (full-page) */
+    #pageLoader {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      /* use light overlay on light mode, darker overlay on dark mode via CSS below */
+      background: rgba(255,255,255,0.55);
+      backdrop-filter: blur(3px);
+    }
+    .dark #pageLoader { background: rgba(0,0,0,0.5); }
+
+    .loader-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      border: 6px solid rgba(255,255,255,0.12);
+      border-top-color: rgba(99,102,241,0.95); /* indigo */
+      animation: spin 0.9s linear infinite;
+      box-shadow: 0 10px 30px rgba(79,70,229,0.12);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.02));
+    }
+    .dark .loader-circle { border-top-color: rgba(139,92,246,0.95); box-shadow: 0 12px 36px rgba(20,20,40,0.6); }
+    @keyframes spin { to { transform: rotate(360deg);} }
+
+    /* inline loader text */
+    .loader-text { margin-top: .75rem; color: #374151; font-weight: 600; }
+    .dark .loader-text { color: #e6e6ff; }
+
+    /* AI typing (multiline) */
+    .typing {
+      border-right: 3px solid rgba(79,70,229,0.9);
+      white-space: pre-wrap;     /* allow wrapping */
+      overflow-wrap: break-word;
+      word-break: break-word;
+      /* do not set width animation that forces single-line */
+    }
+    .typing.blink { animation: blink 0.8s step-end infinite; }
+    @keyframes blink { 50% { border-color: transparent; } }
+
+    /* theme transition helper */
+    .theme-transition { transition: background-color .35s ease, color .35s ease, filter .35s ease !important; }
+
+    /* toggle accessible focus */
+    .toggle-focus:focus { outline: 3px solid rgba(99,102,241,0.18); outline-offset: 3px; border-radius: .5rem; }
+
+    /* responsive minor tweak */
+    @media (max-width: 480px) {
+      .glass-card { padding: 1.25rem; }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen font-sans relative transition" 
+      style="background-image: url('{{ url_for('static', filename='img/background2.jpg') }}'); background-size: cover; background-position: center;">
+
+  <!-- PAGE LOADER (full-screen) -->
+  <div id="pageLoader" aria-hidden="true">
+    <div class="flex flex-col items-center justify-center">
+      <div class="loader-circle"></div>
+      <div class="loader-text mt-3 text-indigo-700 dark:text-indigo-300">AI is processing — please wait…</div>
+    </div>
+  </div>
+
+  <!-- main wrapper -->
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="w-full backdrop-blur-xl bg-white/60 dark:bg-black/30 border-b border-white/30 dark:border-black/30 sticky top-0 z-40 fade-in">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="h-9 w-auto">
+          <h1 class="text-2xl font-extrabold text-indigo-900 dark:text-indigo-100">BookMaster AI</h1>
+        </div>
+
+        <!-- right controls: nav + theme toggle -->
+        <div class="flex items-center gap-4">
+          <nav class="hidden md:flex gap-6 text-sm font-medium text-indigo-700 dark:text-indigo-200">
+            <a href="/" class="hover:underline">Home</a>
+            <a href="#features" class="hover:underline">How it works</a>
+          </nav>
+
+          <!-- THEME TOGGLE (top-right) -->
+          <div class="flex items-center gap-2">
+            <span id="modeLabel" class="text-sm font-semibold text-gray-900 dark:text-gray-100">Dark Mode: Off</span>
+
+            <label class="relative inline-flex items-center cursor-pointer theme-transition toggle-focus" aria-label="Dark mode toggle">
+              <input id="themeToggle" type="checkbox" class="sr-only" />
+              <div class="w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-gray-700 transition-all duration-300"></div>
+              <div class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition transform peer-checked:translate-x-5"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="flex-grow flex items-start justify-center py-16 px-6">
+      <div class="w-full max-w-xl fade-up">
+
+        <section class="glass-card p-10 rounded-3xl shadow-2xl border border-white/30">
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-indigo-900 dark:text-indigo-200 mb-4">Ask Anything About Your Document</h2>
+          <p class="text-sm text-gray-700 dark:text-gray-300 mb-6">Type a question related to your uploaded document — summaries, Q&A, MCQs, outlines and more.</p>
+
+          <!-- flash messages -->
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="space-y-3 mb-6">
+                {% for category, message in messages %}
+                  <div class="p-3 rounded-lg border-l-4
+                    {% if category == 'error' %}bg-red-50 border-red-600 text-red-800
+                    {% elif category == 'success' %}bg-green-50 border-green-600 text-green-800
+                    {% else %}bg-blue-50 border-blue-600 text-blue-800{% endif %}">
+                    <strong>{{ category|capitalize }}:</strong> {{ message }}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          <!-- form -->
+          <form id="aiForm" method="POST" class="space-y-6" onsubmit="onFormSubmit(event)">
+            <label class="block">
+              <span class="text-base font-semibold text-gray-800 dark:text-gray-200">Your Question</span>
+              <textarea id="user_query" name="user_query" rows="4" required
+                        class="mt-2 w-full p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-300 dark:focus:ring-indigo-500"
+                        placeholder="Example: Summarize chapter 3 of the document...">{{ user_query }}</textarea>
+            </label>
+
+            <div class="flex items-center gap-3">
+              <button id="submitBtn" type="submit"
+                class="gradient-btn px-5 py-3 rounded-xl text-white flex items-center justify-center gap-3">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 11L12 6L17 11M12 18V6"/>
+                </svg>
+                <span class="font-semibold">Get AI Answer</span>
+              </button>
+
+              <button type="button" id="clearBtn" class="px-4 py-2 rounded-lg bg-white/50 dark:bg-white/5 border border-gray-200 dark:border-gray-700 text-indigo-800 dark:text-indigo-200 hover:shadow-sm">Clear</button>
+            </div>
+          </form>
+
+          <!-- AI processing area (inline loader) -->
+          <div id="inlineLoader" class="hidden mt-6 flex flex-col items-center">
+            <div class="loader-circle"></div>
+            <div class="loader-text">Processing...</div>
+          </div>
+
+          <!-- AI Response -->
+          {% if ai_response %}
+          <div class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+            <h3 class="text-2xl font-bold text-indigo-900 dark:text-indigo-200 mb-3">AI Response</h3>
+
+            <!-- typing container (starts empty and gets typed into) -->
+            <div id="ai-text" class="bg-white/90 dark:bg-gray-900/60 p-6 rounded-xl shadow-inner prose text-gray-800 dark:text-gray-100 typing"></div>
+
+            <!-- store safe html in a JS variable via tojson -->
+            <div id="ai-html-source" class="hidden">{{ ai_response | tojson | safe }}</div>
+          </div>
+          {% endif %}
+
+        </section>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="py-6 text-center text-sm text-gray-700 dark:text-gray-300 bg-white/50 dark:bg-black/30 border-t border-white/30 dark:border-black/30">
+      <div class="max-w-7xl mx-auto px-6">
+        <p>&copy; 2025 BookMaster AI. All rights reserved.</p>
+        <p class="mt-1">Powered by <span class="font-medium text-indigo-700 dark:text-indigo-300">Gemini</span>.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script>
+    // Theme persistence and toggle
+    (function () {
+      const toggle = document.getElementById('themeToggle');
+      const label = document.getElementById('modeLabel');
+      const html = document.documentElement;
+
+      // Initialize from localStorage (default: light)
+      const saved = localStorage.getItem('bm_theme');
+      if (saved === 'dark') {
+        html.classList.add('dark');
+        toggle.checked = true;
+        label.textContent = 'Dark Mode: On';
+      } else {
+        html.classList.remove('dark');
+        toggle.checked = false;
+        label.textContent = 'Dark Mode: Off';
+      }
+
+      toggle.addEventListener('change', () => {
+        html.classList.add('theme-transition');
+        if (toggle.checked) {
+          html.classList.add('dark');
+          label.textContent = 'Dark Mode: On';
+          localStorage.setItem('bm_theme', 'dark');
+        } else {
+          html.classList.remove('dark');
+          label.textContent = 'Dark Mode: Off';
+          localStorage.setItem('bm_theme', 'light');
+        }
+        setTimeout(() => html.classList.remove('theme-transition'), 400);
+      });
+    })();
+
+    // Form submit: show full page loader and inline loader and disable submit
+    function onFormSubmit(e) {
+      // let the normal form submit proceed (server will handle), but show loader instantly to user.
+      const pageLoader = document.getElementById('pageLoader');
+      const inlineLoader = document.getElementById('inlineLoader');
+      const submitBtn = document.getElementById('submitBtn');
+
+      // show both
+      if (pageLoader) pageLoader.style.display = 'flex';
+      if (inlineLoader) inlineLoader.classList.remove('hidden');
+
+      // disable submit button to prevent double clicks
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+      // let form submit (do NOT preventDefault)
+    }
+
+    // Typing effect: type plain text first, then replace with formatted HTML to preserve markup
+    (function () {
+      {% if ai_response %}
+      // retrieve the safe JSON-encoded HTML string from hidden div
+      const aiHtmlJson = document.getElementById('ai-html-source').textContent || '""';
+      let aiHtml = "";
+      try { aiHtml = JSON.parse(aiHtmlJson); } catch (err) { aiHtml = aiHtmlJson; }
+
+      // extract plain text for typing (strip tags) using DOMParser
+      let plain = (new DOMParser()).parseFromString(aiHtml, 'text/html').body.textContent || aiHtml;
+
+      const dest = document.getElementById('ai-text');
+      if (!dest) return;
+
+      // start typing only after small delay (so page loader finishes)
+      let i = 0;
+      const speed = 15; // ms per character, adjust for faster/slower
+      dest.textContent = ''; // ensure empty
+
+      function typeStep() {
+        if (i < plain.length) {
+          dest.textContent += plain.charAt(i);
+          i++;
+          // keep cursor effect
+          if (!dest.classList.contains('typing')) dest.classList.add('typing');
+          setTimeout(typeStep, speed);
+        } else {
+          // finished typing: show real HTML markup (formatted) and remove typing cursor
+          dest.classList.remove('typing');
+          dest.innerHTML = aiHtml;
+        }
+      }
+
+      // run typewriter after small delay so loader overlay is visible briefly (optional)
+      window.addEventListener('load', () => setTimeout(typeStep, 150));
+      {% endif %}
+    })();
+  </script>
+</body>
+</html>

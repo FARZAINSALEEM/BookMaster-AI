@@ -1,0 +1,32 @@
+# Python dependencies for the BookMaster AI Flask backend and core logic
+
+# --- Web Framework ---
+Flask==3.0.3                      # The main web framework
+python-dotenv==1.0.1              # For loading environment variables from .env
+
+# --- AI/LLM Integration ---
+google-genai==0.8.0               # Official SDK for the Gemini API
+
+# --- File Processing ---
+# Core libraries for text extraction and document handling
+pdfminer.six>=20240706            
+lxml                              # <--- CHANGE: Removed the strict version constraint!
+
+# --- Utilities ---
+werkzeug==3.0.3                   
+gunicorn==22.0.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,24 @@
+/* * static/css/input.css 
+ * * This is the SOURCE file for Tailwind CSS.
+ * It contains the directives that tell Tailwind what utilities, base styles, 
+ * and components to include in the final compiled main.css file.
+ */
+
+/* * The @tailwind directives inject Tailwind's base, components, 
+ * and utility styles into your CSS.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* * You can add any custom CSS styles below the directives if needed, 
+ * but for most projects, relying solely on Tailwind utilities is recommended.
+ */
+
+/* Example of a custom component style (optional) */
+@layer components {
+    .btn-primary {
+        @apply bg-indigo-600 text-white font-bold py-2 px-4 rounded transition duration-200 ease-in-out hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50;
+    }
+}

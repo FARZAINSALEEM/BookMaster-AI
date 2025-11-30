@@ -1,0 +1,43 @@
+{
+  "compilerOptions": {
+    // 1. Target Environment
+    "target": "ES2020", 
+    // This tells TypeScript to compile the code down to JavaScript that runs 
+    // well in modern browsers.
+
+    // 2. Module Resolution
+    "module": "CommonJS", 
+    // Specifies the module code generation method. CommonJS is robust.
+    "esModuleInterop": true, 
+    // Allows default imports from modules with no default export.
+
+    // 3. Output Configuration
+    "outDir": "./static/js", 
+    // All compiled .js files will be placed here. This corresponds to the 
+    // structure you set up (static/js/main.js).
+    "rootDir": "./static/ts", 
+    // The root directory containing your source .ts files (static/ts/main.ts).
+    "strict": true, 
+    // Enables all strict type-checking options for better code quality.
+    "skipLibCheck": true, 
+    // Skips type checking of declaration files (*.d.ts).
+    "forceConsistentCasingInFileNames": true, 
+    // Ensures consistent casing in file imports.
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    
+    // 4. Source Maps (Optional but highly recommended for debugging)
+    "sourceMap": true, 
+    // Generates corresponding .map files for debugging in the browser.
+    
+    // 5. JSX (Not strictly needed here, but good practice for frontend)
+    "jsx": "react" 
+    // If you ever integrate React, this setting is needed.
+  },
+  "include": [
+    "./static/ts/**/*.ts" // Specifies the files to include in compilation.
+  ],
+  "exclude": [
+    "node_modules" // Excludes the dependency folder.
+  ]
+}
